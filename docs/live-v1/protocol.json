@@ -1,0 +1,314 @@
+{
+  "schema": "live-v1",
+  "created_at": "2026-11-03T21:03:47.713342+00:00",
+  "instrument": "COMEX Gold futures (GC, 100 troy oz): December 2026 contract GCZ26 for sessions through 2026-11-25, February 2027 contract GCG27 from 2026-11-30",
+  "calendar_source": "Regular CME Globex hours for COMEX gold, Sunday-Friday 18:00-17:00 America/New_York with a daily 60-minute break (CME Group gold fact card, https://www.cmegroup.com/trading/metals/files/fact-card-gold-futures-options.pdf, checked 2026-11-03). Weekdays 2026-10-06 to 2026-12-04. Thanksgiving sessions 2026-11-26 and 2026-11-27 omitted because CME had not published 2026 holiday trading hours at freeze time (CME notice of no settlements on 2026-11-26: https://www.cmegroup.com/tools-information/holiday-calendar/files/2026/thanksgiving-holiday-settlement-times-2026.pdf).",
+  "contract_source": "Bars downloaded per contract from Yahoo Finance symbols GCZ26.CMX and GCG27.CMX, so each minute's contract is named by its source. Roll fixed in advance: GCZ26 first notice day is 2026-11-30 (COMEX rule: last business day of the month before the contract month), so GCZ26 is used through the 2026-11-25 session and GCG27 from 2026-11-30.",
+  "sessions": [
+    {
+      "session": "2026-10-06",
+      "open": "2026-10-05T22:00:00+00:00",
+      "close": "2026-10-06T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-07",
+      "open": "2026-10-06T22:00:00+00:00",
+      "close": "2026-10-07T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-08",
+      "open": "2026-10-07T22:00:00+00:00",
+      "close": "2026-10-08T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-09",
+      "open": "2026-10-08T22:00:00+00:00",
+      "close": "2026-10-09T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-12",
+      "open": "2026-10-11T22:00:00+00:00",
+      "close": "2026-10-12T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-13",
+      "open": "2026-10-12T22:00:00+00:00",
+      "close": "2026-10-13T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-14",
+      "open": "2026-10-13T22:00:00+00:00",
+      "close": "2026-10-14T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-15",
+      "open": "2026-10-14T22:00:00+00:00",
+      "close": "2026-10-15T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-16",
+      "open": "2026-10-15T22:00:00+00:00",
+      "close": "2026-10-16T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-19",
+      "open": "2026-10-18T22:00:00+00:00",
+      "close": "2026-10-19T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-20",
+      "open": "2026-10-19T22:00:00+00:00",
+      "close": "2026-10-20T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-21",
+      "open": "2026-10-20T22:00:00+00:00",
+      "close": "2026-10-21T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-22",
+      "open": "2026-10-21T22:00:00+00:00",
+      "close": "2026-10-22T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-23",
+      "open": "2026-10-22T22:00:00+00:00",
+      "close": "2026-10-23T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-26",
+      "open": "2026-10-25T22:00:00+00:00",
+      "close": "2026-10-26T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-27",
+      "open": "2026-10-26T22:00:00+00:00",
+      "close": "2026-10-27T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-28",
+      "open": "2026-10-27T22:00:00+00:00",
+      "close": "2026-10-28T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-29",
+      "open": "2026-10-28T22:00:00+00:00",
+      "close": "2026-10-29T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-10-30",
+      "open": "2026-10-29T22:00:00+00:00",
+      "close": "2026-10-30T21:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-02",
+      "open": "2026-11-01T23:00:00+00:00",
+      "close": "2026-11-02T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-03",
+      "open": "2026-11-02T23:00:00+00:00",
+      "close": "2026-11-03T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-04",
+      "open": "2026-11-03T23:00:00+00:00",
+      "close": "2026-11-04T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-05",
+      "open": "2026-11-04T23:00:00+00:00",
+      "close": "2026-11-05T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-06",
+      "open": "2026-11-05T23:00:00+00:00",
+      "close": "2026-11-06T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-09",
+      "open": "2026-11-08T23:00:00+00:00",
+      "close": "2026-11-09T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-10",
+      "open": "2026-11-09T23:00:00+00:00",
+      "close": "2026-11-10T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-11",
+      "open": "2026-11-10T23:00:00+00:00",
+      "close": "2026-11-11T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-12",
+      "open": "2026-11-11T23:00:00+00:00",
+      "close": "2026-11-12T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-13",
+      "open": "2026-11-12T23:00:00+00:00",
+      "close": "2026-11-13T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-16",
+      "open": "2026-11-15T23:00:00+00:00",
+      "close": "2026-11-16T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-17",
+      "open": "2026-11-16T23:00:00+00:00",
+      "close": "2026-11-17T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-18",
+      "open": "2026-11-17T23:00:00+00:00",
+      "close": "2026-11-18T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-19",
+      "open": "2026-11-18T23:00:00+00:00",
+      "close": "2026-11-19T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-20",
+      "open": "2026-11-19T23:00:00+00:00",
+      "close": "2026-11-20T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-23",
+      "open": "2026-11-22T23:00:00+00:00",
+      "close": "2026-11-23T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-24",
+      "open": "2026-11-23T23:00:00+00:00",
+      "close": "2026-11-24T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-25",
+      "open": "2026-11-24T23:00:00+00:00",
+      "close": "2026-11-25T22:00:00+00:00",
+      "contract_id": "GCZ26"
+    },
+    {
+      "session": "2026-11-30",
+      "open": "2026-11-29T23:00:00+00:00",
+      "close": "2026-11-30T22:00:00+00:00",
+      "contract_id": "GCG27"
+    },
+    {
+      "session": "2026-12-01",
+      "open": "2026-11-30T23:00:00+00:00",
+      "close": "2026-12-01T22:00:00+00:00",
+      "contract_id": "GCG27"
+    },
+    {
+      "session": "2026-12-02",
+      "open": "2026-12-01T23:00:00+00:00",
+      "close": "2026-12-02T22:00:00+00:00",
+      "contract_id": "GCG27"
+    },
+    {
+      "session": "2026-12-03",
+      "open": "2026-12-02T23:00:00+00:00",
+      "close": "2026-12-03T22:00:00+00:00",
+      "contract_id": "GCG27"
+    },
+    {
+      "session": "2026-12-04",
+      "open": "2026-12-03T23:00:00+00:00",
+      "close": "2026-12-04T22:00:00+00:00",
+      "contract_id": "GCG27"
+    }
+  ],
+  "evaluation_sessions": [
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03"
+  ],
+  "features": [
+    "seasonal_5d",
+    "vol_now",
+    "vol_lag_1h",
+    "vol_lag_2h"
+  ],
+  "alpha": 1.0,
+  "target_transform": "original",
+  "min_training_examples": 120,
+  "min_calibration": 30,
+  "coverage": 0.9,
+  "data_delay_seconds": 900,
+  "outcome_grace_minutes": 30,
+  "missing_policy": "exact_60_returns; no_fill; exclude_open; break_lags",
+  "roll_policy": "manifest_contract_segments; reset_features; exclude_boundary",
+  "lead_policy": "target_t_uses_completed_hour_ending_t_minus_1h",
+  "checkpoint": 20,
+  "primary": "paired_MAE_ridge_vs_same_hour",
+  "secondary": [
+    "worst_error",
+    "interval_coverage",
+    "interval_width",
+    "availability"
+  ],
+  "code_sha256": "d090528ebea3f0f813244ba2c48d7dcdb94277babd3a0b292bd077a1bcd72170",
+  "versions": {
+    "python": "3.14.3",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1"
+  }
+}

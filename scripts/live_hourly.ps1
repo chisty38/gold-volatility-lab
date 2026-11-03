@@ -16,5 +16,6 @@ foreach ($step in @(
         @("live-fetch"),
         @("--cache", "live\bars.csv", "live-issue"),
         @("--cache", "live\bars.csv", "live-resolve"))) {
-    & $gv @step 2>&1 | Out-File $log -Append -Encoding utf8
+    # "$_" keeps only the message from stderr lines PowerShell wraps as errors.
+    & $gv @step 2>&1 | ForEach-Object { "$_" } | Out-File $log -Append -Encoding utf8
 }
