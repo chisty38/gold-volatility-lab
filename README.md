@@ -19,9 +19,10 @@ zero and it wins 6 of 8 sessions. A holdout of 20 later sessions will
 decide whether that edge is real; 6 are done so far.
 
 > **Two studies.** Everything below replays historical data. A separate
-> study, *live-v1*, records each forecast before its hour starts. It is
-> built and tested but has no results yet; see
-> [docs/LIVE_GUIDE.md](docs/LIVE_GUIDE.md).
+> study, *live-v1*, records each forecast before its hour starts. Its
+> [protocol](docs/live-v1/protocol.json) was frozen on 3 November, and it is
+> collecting 20 sessions from 4 November to 3 December; there are no results
+> yet. See [docs/LIVE_GUIDE.md](docs/LIVE_GUIDE.md).
 
 ![Gold volatility by time of day, and walk-forward forecasts](reports/evaluate_through_oct23/chart.png)
 
