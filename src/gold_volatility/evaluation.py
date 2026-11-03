@@ -48,6 +48,13 @@ CONFIG = {
         "seasonal": ["vol_now", "seasonal_5d"],
         "har_seasonal": ["vol_now", "avg_24_hourly", "seasonal_5d"],
     },
+    # Ablation: which clue carries the forecast? Each group is tuned with
+    # the same targets and alphas as the main search.
+    "ablation_groups": {
+        "ridge_same_hour": ["seasonal_5d"],
+        "ridge_recent": ["vol_now", "vol_lag_1h", "vol_lag_2h"],
+        "ridge_both": ["seasonal_5d", "vol_now", "vol_lag_1h", "vol_lag_2h"],
+    },
     "targets": ["original", "log"],
     # Volatility of exactly zero has no logarithm, so floor it first.
     "log_floor": 1e-8,
@@ -64,13 +71,6 @@ CONFIG = {
 }
 
 Candidate = dict[str, str | float]
-
-CANDIDATES: list[Candidate] = [
-    {"features": features, "target": target, "alpha": alpha}
-    for features in CONFIG["feature_sets"]
-    for target in CONFIG["targets"]
-    for alpha in CONFIG["alphas"]
-]
 
 
 def trading_session(index: pd.DatetimeIndex) -> pd.Index:
@@ -111,14 +111,36 @@ def split_validation(history: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]
     )
 
 
-def choose_candidate(history: pd.DataFrame) -> Candidate:
+def candidates_for(feature_sets: list[str]) -> list[Candidate]:
+    """Every target and alpha for each named feature set."""
+    return [
+        {"features": features, "target": target, "alpha": alpha}
+        for features in feature_sets
+        for target in CONFIG["targets"]
+        for alpha in CONFIG["alphas"]
+    ]
+
+
+CANDIDATES = candidates_for(list(CONFIG["feature_sets"]))
+
+
+def choose_candidate(
+    history: pd.DataFrame, candidates: list[Candidate] = CANDIDATES
+) -> Candidate:
     """Ridge settings with the lowest validation MAE, using history only."""
     train, validation = split_validation(history)
     maes = [
         score(validation, predict(c, fit(c, train), validation))["mae_pp"]
-        for c in CANDIDATES
+        for c in candidates
     ]
-    return CANDIDATES[int(np.argmin(maes))]
+    return candidates[int(np.argmin(maes))]
+
+
+def feature_columns(candidate: Candidate) -> list[str]:
+    name = candidate["features"]
+    if name in CONFIG["feature_sets"]:
+        return CONFIG["feature_sets"][name]
+    return CONFIG["ablation_groups"][name]
 
 
 def to_log(values):
@@ -129,7 +151,7 @@ def fit(candidate: Candidate, frame: pd.DataFrame) -> Pipeline:
     # StandardScaler learns feature scales from the fitting data only.
     # Ridge learns regression weights with a penalty on large weights.
     model = make_pipeline(StandardScaler(), Ridge(alpha=candidate["alpha"]))
-    features = frame[CONFIG["feature_sets"][candidate["features"]]]
+    features = frame[feature_columns(candidate)]
     target = frame["actual"]
 
     if candidate["target"] == "log":
@@ -140,7 +162,7 @@ def fit(candidate: Candidate, frame: pd.DataFrame) -> Pipeline:
 
 
 def predict(candidate: Candidate, model: Pipeline, frame: pd.DataFrame) -> np.ndarray:
-    features = frame[CONFIG["feature_sets"][candidate["features"]]]
+    features = frame[feature_columns(candidate)]
 
     if candidate["target"] == "log":
         # exp() of a log-space mean estimates a median rather than a
@@ -202,36 +224,45 @@ def walk_forward(examples: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(parts)
 
 
-def summarize(
-    predictions: pd.DataFrame, price: float
+def compare(
+    predictions: pd.DataFrame, methods: list[str], reference: str
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Pooled and per-session results for every method."""
-    methods = ["chosen", *CONFIG["baselines"]]
-
+    """Pooled and per-session MAE, each method paired against `reference`."""
     summary = pd.DataFrame(
         [
             {"method": m, **score(predictions, predictions[m].to_numpy())}
             for m in methods
         ]
     ).set_index("method")
-    # Volatility is a fraction of price; in dollars at the latest price.
-    summary["mae_usd"] = summary["mae_pp"] / 100 * price
 
-    # Paired comparison against previous hour, with uncertainty.
+    # Paired comparison against the reference, with uncertainty.
     rng = np.random.default_rng(CONFIG["bootstrap_seed"])
     errors = predictions[methods].sub(predictions["actual"], axis=0).abs()
-    reference = errors["previous_hour"].to_numpy()
+    baseline = errors[reference].to_numpy()
     for m in methods:
-        difference = errors[m].to_numpy() - reference
+        difference = errors[m].to_numpy() - baseline
         low, high = block_bootstrap_ci(difference, rng)
-        summary.loc[m, "vs_previous_hour_pp"] = difference.mean() * 100
+        summary.loc[m, f"vs_{reference}_pp"] = difference.mean() * 100
         summary.loc[m, "ci_low_pp"] = low * 100
         summary.loc[m, "ci_high_pp"] = high * 100
 
-    # Per-session results: how often does each method beat previous hour?
+    # Per-session results: how often does each method beat the reference?
     folds = errors.groupby(predictions["session"]).mean() * 100
     for m in methods:
-        summary.loc[m, "sessions_won"] = (folds[m] < folds["previous_hour"]).sum()
+        summary.loc[m, "sessions_won"] = (folds[m] < folds[reference]).sum()
+    return summary, folds
+
+
+def summarize(
+    predictions: pd.DataFrame, price: float
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Pooled and per-session results for every method."""
+    summary, folds = compare(
+        predictions, ["chosen", *CONFIG["baselines"]], "previous_hour"
+    )
+    # Volatility is a fraction of price; in dollars at the latest price.
+    summary.insert(3, "mae_usd", summary["mae_pp"] / 100 * price)
+
     folds["forecasts"] = predictions.groupby("session").size()
     folds["chosen_settings"] = predictions.groupby("session")["chosen_settings"].first()
 

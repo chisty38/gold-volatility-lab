@@ -45,7 +45,7 @@ omit = ["*/__main__.py"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-exclude_also = ["def fetch_minutes"]
+exclude_also = ["def fetch_minutes", "if __name__ == .__main__.:"]
 
 [tool.ruff]
 line-length = 88

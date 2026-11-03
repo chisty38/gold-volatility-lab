@@ -36,6 +36,22 @@
         "seasonal_5d"
       ]
     },
+    "ablation_groups": {
+      "ridge_same_hour": [
+        "seasonal_5d"
+      ],
+      "ridge_recent": [
+        "vol_now",
+        "vol_lag_1h",
+        "vol_lag_2h"
+      ],
+      "ridge_both": [
+        "seasonal_5d",
+        "vol_now",
+        "vol_lag_1h",
+        "vol_lag_2h"
+      ]
+    },
     "targets": [
       "original",
       "log"
@@ -51,11 +67,11 @@
     "bootstrap_seed": 0
   },
   "data": {
-    "cache_sha256": "2b9ad92d9b953d39d9211a27f9c8a6d941805e243aff6ce5af50d73ca8247014",
+    "cache_sha256": "6c6e3af0c331d13e2e3adf43985703099aba19dfa609de3d3c43d45f9b0016b7",
     "first_example": "2026-10-01 23:00:00+00:00",
-    "last_example": "2026-10-23 20:00:00+00:00",
-    "examples": 345,
-    "latest_price": 4011.199951171875,
+    "last_example": "2026-11-03 19:00:00+00:00",
+    "examples": 495,
+    "latest_price": 3930.60009765625,
     "test_sessions": [
       "2026-10-14",
       "2026-10-15",
@@ -64,37 +80,49 @@
       "2026-10-20",
       "2026-10-21",
       "2026-10-22",
-      "2026-10-23"
+      "2026-10-23",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-03"
     ],
-    "out_of_sample_forecasts": 173
+    "out_of_sample_forecasts": 323
   },
   "chosen_settings": {
+    "ridge[seasonal, original, alpha=0.01]": 2,
     "ridge[seasonal, original, alpha=10.0]": 2,
+    "ridge[har_seasonal, original, alpha=100.0]": 2,
     "ridge[seasonal, log, alpha=0.01]": 1,
-    "ridge[seasonal, original, alpha=0.01]": 1,
     "ridge[har_seasonal, log, alpha=10.0]": 1,
     "ridge[seasonal, log, alpha=10.0]": 1,
     "ridge[har_seasonal, log, alpha=100.0]": 1,
-    "ridge[har_seasonal, original, alpha=10.0]": 1
+    "ridge[har_seasonal, original, alpha=10.0]": 1,
+    "ridge[har_seasonal, original, alpha=0.01]": 1,
+    "ridge[har_seasonal, log, alpha=0.01]": 1,
+    "ridge[har_seasonal, original, alpha=1.0]": 1,
+    "ridge[seasonal, original, alpha=100.0]": 1
   },
   "summary": [
     {
       "method": "chosen",
-      "forecasts": 173,
-      "mae_pp": 0.052001480039832376,
-      "worst_pp": 0.5561331760850666,
-      "mae_usd": 2.0858833419664085,
-      "vs_previous_hour_pp": -0.0191526207949948,
-      "ci_low_pp": -0.022619738477590825,
-      "ci_high_pp": -0.01258121551111924,
-      "sessions_won": 8.0
+      "forecasts": 323,
+      "mae_pp": 0.05604012773671831,
+      "worst_pp": 0.7554527005800149,
+      "mae_usd": 2.2027133155461374,
+      "vs_previous_hour_pp": -0.01850477637551981,
+      "ci_low_pp": -0.023063191406362753,
+      "ci_high_pp": -0.012956075167449937,
+      "sessions_won": 15.0
     },
     {
       "method": "previous_hour",
-      "forecasts": 173,
-      "mae_pp": 0.07115410083482718,
-      "worst_pp": 0.6511566689467722,
-      "mae_usd": 2.8541332579433742,
+      "forecasts": 323,
+      "mae_pp": 0.0745449041122381,
+      "worst_pp": 0.7903872775204849,
+      "mae_usd": 2.9300620738333887,
       "vs_previous_hour_pp": 0.0,
       "ci_low_pp": 0.0,
       "ci_high_pp": 0.0,
@@ -102,25 +130,25 @@
     },
     {
       "method": "avg_3_hourly",
-      "forecasts": 173,
-      "mae_pp": 0.07984166824981159,
-      "worst_pp": 0.6852945939684352,
-      "mae_usd": 3.202608957851253,
-      "vs_previous_hour_pp": 0.008687567414984413,
-      "ci_low_pp": -0.0015055141082569946,
-      "ci_high_pp": 0.016491506724334564,
+      "forecasts": 323,
+      "mae_pp": 0.08230336607967884,
+      "worst_pp": 0.7180583574383606,
+      "mae_usd": 3.235016187502237,
+      "vs_previous_hour_pp": 0.007758461967440725,
+      "ci_low_pp": 0.001697247329068982,
+      "ci_high_pp": 0.012878112182495014,
       "sessions_won": 1.0
     },
     {
       "method": "same_hour_5d",
-      "forecasts": 173,
-      "mae_pp": 0.05607289474742672,
-      "worst_pp": 0.4608920220609755,
-      "mae_usd": 2.2491959267294375,
-      "vs_previous_hour_pp": -0.01508120608740045,
-      "ci_low_pp": -0.020433191717278764,
-      "ci_high_pp": -0.003800723307516433,
-      "sessions_won": 7.0
+      "forecasts": 323,
+      "mae_pp": 0.06088454558589139,
+      "worst_pp": 0.7365745115851269,
+      "mae_usd": 2.393128008256611,
+      "vs_previous_hour_pp": -0.013660358526346722,
+      "ci_low_pp": -0.020064256515541296,
+      "ci_high_pp": -0.005051814652052354,
+      "sessions_won": 13.0
     }
   ],
   "versions": {

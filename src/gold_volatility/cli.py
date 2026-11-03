@@ -1,4 +1,4 @@
-"""Command line: `gold-vol fetch` and `gold-vol evaluate`."""
+"""Command line: `gold-vol fetch`, `evaluate`, `ablation`, `intervals`, `holdout`."""
 
 import argparse
 from collections.abc import Sequence
@@ -34,22 +34,38 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("fetch", help="download new bars and extend the cache")
-    evaluate = commands.add_parser(
-        "evaluate", help="run the walk-forward evaluation and write reports"
-    )
-    evaluate.add_argument(
-        "--reports",
-        type=Path,
-        default=Path("reports"),
-        help="output folder (default: reports)",
-    )
+    for name, text in [
+        ("evaluate", "run the walk-forward evaluation and write reports"),
+        ("ablation", "compare same-hour and recent-hour inputs, hour by hour"),
+        ("intervals", "score 90%% prediction intervals on the ablation forecasts"),
+        ("holdout", "score sessions after the 23 October cutoff"),
+    ]:
+        command = commands.add_parser(name, help=text)
+        command.add_argument(
+            "--reports",
+            type=Path,
+            default=Path("reports"),
+            help="output folder (default: reports)",
+        )
 
     args = parser.parse_args(argv)
 
+    # Imported lazily so `fetch` doesn't load scikit-learn and matplotlib.
     if args.command == "fetch":
         fetch(args.cache)
-    else:
-        # Imported here so `fetch` doesn't load scikit-learn and matplotlib.
+    elif args.command == "evaluate":
         from .evaluation import run
 
         run(args.cache, args.reports)
+    elif args.command == "ablation":
+        from .ablation import run
+
+        run(args.cache, args.reports)
+    elif args.command == "intervals":
+        from .uncertainty_report import run
+
+        run(args.reports)
+    else:
+        from .prospective_report import run
+
+        run(args.reports)

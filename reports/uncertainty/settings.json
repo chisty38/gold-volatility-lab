@@ -1,0 +1,12 @@
+{
+  "source": "reports/ablation/predictions.csv",
+  "methods": [
+    "same_hour_5d",
+    "ridge_both"
+  ],
+  "target_coverage": 0.9,
+  "minimum_past_errors": 30,
+  "calibration": "expanding window of absolute errors, outcome known",
+  "outcome_known_at": "forecast time plus one hour",
+  "evaluation": "historical replay, not live-issued intervals"
+}
