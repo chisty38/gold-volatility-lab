@@ -7,7 +7,13 @@ import pandas as pd
 import pytest
 
 from gold_volatility import ledger, live
-from gold_volatility.live_data import HOUR, live_examples, load_schedule, strict_hours
+from gold_volatility.live_data import (
+    HOUR,
+    contract_bars,
+    live_examples,
+    load_schedule,
+    strict_hours,
+)
 from gold_volatility.reproduce import run, synthetic_market
 
 
@@ -57,6 +63,38 @@ def test_strict_minutes_and_contract_reset(market):
     )
 
 
+def test_contract_bars_take_each_session_from_its_contract(market):
+    bars, schedule = market
+    schedule = schedule.iloc[:2].copy()
+    schedule.loc[1, "contract_id"] = "SYNTHETIC-B"
+    doubled = bars.assign(close=bars["close"] * 2)
+    result = contract_bars(schedule, {"SYNTHETIC-A": bars, "SYNTHETIC-B": doubled})
+    first, second = schedule.iloc[0], schedule.iloc[1]
+    assert result.loc[first.open, "close"] == bars.loc[first.open, "close"]
+    assert result.loc[second.open, "close"] == doubled.loc[second.open, "close"]
+    assert result.loc[second.open, "contract_id"] == "SYNTHETIC-B"
+    assert result.index.max() < second.close
+    with pytest.raises(ValueError, match="No bars for contract SYNTHETIC-B"):
+        contract_bars(schedule, {"SYNTHETIC-A": bars})
+
+
+def test_fetched_contract_bars_feed_issue(setup_live, market, tmp_path):
+    bars, _ = market
+    _, protocol, db, _, now = setup_live
+    calls = []
+
+    def fetcher(path, symbol):
+        calls.append((path.name, symbol))
+        return bars, None
+
+    output = tmp_path / "live" / "bars.csv"
+    summary = live.fetch_contracts(protocol, tmp_path, output, fetcher=fetcher)
+    assert calls == [("synthetic-a_1m.csv", "SYNTHETIC-A.CMX")]
+    assert summary["contracts"] == {"SYNTHETIC-A": len(bars)}
+    forecast = live.issue(output, protocol, db, clock=lambda: now)
+    assert forecast["contract_id"] == "SYNTHETIC-A"
+
+
 def test_future_prices_cannot_change_features(market):
     bars, schedule = market
     cutoff = schedule.iloc[15]["open"] + 10 * HOUR
@@ -81,7 +119,7 @@ def test_issue_retry_delayed_scoring_and_revision(setup_live):
     assert live.resolve(cache, protocol, db, clock=lambda: target)["pending"] == 1
     assert (
         live.resolve(
-            cache, protocol, db, clock=lambda: target + HOUR + pd.Timedelta(minutes=3)
+            cache, protocol, db, clock=lambda: target + HOUR + pd.Timedelta(minutes=16)
         )["scored"]
         == 1
     )
@@ -229,6 +267,7 @@ def test_live_cli_dispatch_and_failures(monkeypatch, tmp_path):
     from gold_volatility import cli
 
     monkeypatch.setattr(live, "freeze", lambda *a, **k: {"fake": True})
+    monkeypatch.setattr(live, "fetch_contracts", lambda *a, **k: {"fake": True})
     monkeypatch.setattr(live, "issue", lambda *a, **k: {"fake": True})
     monkeypatch.setattr(live, "resolve", lambda *a, **k: {"fake": True})
     monkeypatch.setattr(live, "replay", lambda *a, **k: {"fake": True})
@@ -246,7 +285,7 @@ def test_live_cli_dispatch_and_failures(monkeypatch, tmp_path):
             "synthetic",
         ]
     )
-    for name in ["live-issue", "live-resolve", "live-report"]:
+    for name in ["live-fetch", "live-issue", "live-resolve", "live-report"]:
         cli.main([name])
     cli.main(["live-replay", "--forecast-id", "example"])
 

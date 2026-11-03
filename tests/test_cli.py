@@ -25,14 +25,16 @@ def test_fetch_reports_what_changed(monkeypatch, capsys, tmp_path, bars):
     # No network: replace the download with the simulated bars.
     monkeypatch.setattr(
         "gold_volatility.cli.update_cache",
-        lambda path: (bars, MergeStats(added=30, revised=0, total=len(bars))),
+        lambda path, symbol: (bars, MergeStats(added=30, revised=0, total=len(bars))),
     )
 
     main(["--cache", str(tmp_path / "cache.csv"), "fetch"])
-
     out = capsys.readouterr().out
-    assert "+30 new bars, 0 revised" in out
+    assert "GC=F: +30 new bars, 0 revised" in out
     assert "Latest close: $" in out
+
+    main(["--cache", str(tmp_path / "z.csv"), "fetch", "--symbol", "GCZ26.CMX"])
+    assert capsys.readouterr().out.startswith("GCZ26.CMX: +30 new bars")
 
 
 def test_evaluate_writes_every_report(capsys, tmp_path, long_bars):

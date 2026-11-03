@@ -145,7 +145,9 @@ def test_trading_time_features_allow_pauses():
 def test_update_cache_creates_then_extends(monkeypatch, tmp_path, bars):
     path = tmp_path / "data" / "cache.csv"
     downloads = iter([bars.iloc[:500], bars.iloc[400:600]])
-    monkeypatch.setattr("gold_volatility.data.fetch_minutes", lambda: next(downloads))
+    monkeypatch.setattr(
+        "gold_volatility.data.fetch_minutes", lambda symbol: next(downloads)
+    )
 
     _, first = update_cache(path)
     merged, second = update_cache(path)

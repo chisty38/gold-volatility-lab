@@ -48,6 +48,29 @@ def load_schedule(path: Path) -> pd.DataFrame:
     return schedule
 
 
+def contract_bars(
+    schedule: pd.DataFrame, caches: dict[str, pd.DataFrame]
+) -> pd.DataFrame:
+    """Each session's bars, taken from the contract the manifest names for it.
+
+    Sessions never overlap, so no minute can come from two contracts. The
+    `contract_id` column lets `strict_hours` check every minute it uses.
+    """
+    parts = []
+    for session in schedule.itertuples():
+        if session.contract_id not in caches:
+            raise ValueError(f"No bars for contract {session.contract_id}")
+        bars = caches[session.contract_id]
+        part = bars.loc[
+            (bars.index >= session.open) & (bars.index < session.close), ["close"]
+        ].copy()
+        part["contract_id"] = session.contract_id
+        parts.append(part)
+    result = pd.concat(parts).sort_index()
+    result.index.name = "time"
+    return result
+
+
 def strict_hours(
     bars: pd.DataFrame, schedule: pd.DataFrame, available_at: pd.Timestamp
 ) -> pd.DataFrame:

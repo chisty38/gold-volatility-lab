@@ -17,8 +17,16 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from . import ledger
-from .data import load_cache
-from .live_data import FEATURES, HOUR, live_examples, load_schedule, strict_hours, utc
+from .data import load_cache, update_cache
+from .live_data import (
+    FEATURES,
+    HOUR,
+    contract_bars,
+    live_examples,
+    load_schedule,
+    strict_hours,
+    utc,
+)
 from .uncertainty import residual_interval
 
 
@@ -75,7 +83,8 @@ def freeze(
         "min_training_examples": 120,
         "min_calibration": 30,
         "coverage": 0.9,
-        "data_delay_seconds": 120,
+        # Yahoo serves COMEX minute bars about 10 minutes late; allow 15.
+        "data_delay_seconds": 900,
         "outcome_grace_minutes": 30,
         "missing_policy": "exact_60_returns; no_fill; exclude_open; break_lags",
         "roll_policy": "manifest_contract_segments; reset_features; exclude_boundary",
@@ -121,6 +130,29 @@ def read_protocol(path: Path, *, verify_code: bool = True) -> tuple[dict, pd.Dat
     for col in ["open", "close"]:
         schedule[col] = schedule[col].map(utc)
     return protocol, schedule
+
+
+def fetch_contracts(
+    protocol_path: Path, data_dir: Path, output: Path, *, fetcher=update_cache
+) -> dict:
+    """Download every manifest contract, then rebuild the per-session bar file.
+
+    Contract `GCZ26` is downloaded as Yahoo symbol `GCZ26.CMX`, so the bars
+    come from the named contract itself rather than a continuous series.
+    """
+    _, schedule = read_protocol(protocol_path)
+    caches = {
+        contract: fetcher(data_dir / f"{contract.lower()}_1m.csv", f"{contract}.CMX")[0]
+        for contract in sorted(schedule["contract_id"].unique())
+    }
+    bars = contract_bars(schedule, caches)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    bars.to_csv(output)
+    return {
+        "bars": len(bars),
+        "latest": bars.index[-1].isoformat() if len(bars) else None,
+        "contracts": {contract: len(b) for contract, b in caches.items()},
+    }
 
 
 def issue(cache: Path, protocol_path: Path, db: Path, *, clock=None) -> dict:

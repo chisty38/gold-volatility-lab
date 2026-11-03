@@ -34,7 +34,8 @@ A protocol change requires a separate new study and must retain the old ledger.
 
 Live-v1 deliberately uses the hour ending one hour before the target starts.
 For a 14:00–15:00 target, its most recent input hour is 12:00–13:00.
-Issue between 13:02 and 14:00, allowing a two-minute provider delay and fitting.
+Issue between 13:15 and 14:00: Yahoo serves COMEX minute bars about 10 minutes
+late, so the protocol allows a 15-minute data delay plus time to fit.
 The original replay assumed boundary-time availability; numbers are not comparable.
 
 ### Metadata comes first
@@ -60,8 +61,13 @@ provider or use identifiable individual-contract data with documented provenance
 Do not invent identifiers to bypass this requirement. Metadata is an operator
 attestation; the software checks consistency but cannot verify the provider's truth.
 If bars carry a `contract_id` column, each required minute is checked against it.
-The fetch command still downloads the legacy GC=F feed; changing a manifest does
-not transform it into individual-contract data.
+
+`gold-vol live-fetch` handles this for Yahoo: each contract ID in the manifest
+(for example `GCZ26`) is downloaded as its own Yahoo symbol (`GCZ26.CMX`) into
+`data/<contract>_1m.csv`. It then writes `live/bars.csv`, taking each session's
+bars from that session's contract and adding a `contract_id` column. Plain
+`gold-vol fetch` still downloads the continuous `GC=F` feed, which names no
+contract.
 
 At every contract transition, seasonal and recent features reset. A new contract
 needs sufficient same-contract history, so forecasts may stop during warm-up.
@@ -87,23 +93,22 @@ Commit the source and review protocol.json before collecting. Back up the local
 ledger and private snapshots separately. Do not commit provider data to GitHub.
 Never modify protocol.json after registration. Its hash identifies the study.
 
-During an eligible session, after the configured two-minute delay and before
+During an eligible session, after the configured 15-minute data delay and before
 the next hour begins:
 
 ```powershell
-gold-vol fetch
-gold-vol live-issue
+gold-vol live-fetch
+gold-vol --cache live\bars.csv live-issue
+gold-vol --cache live\bars.csv live-resolve
 ```
 
-Only use that fetch command if your verified manifest genuinely describes GC=F.
-For individual-contract data, place the documented minute CSV at a separate path
-and use `gold-vol --cache data/individual_contract.csv live-issue` (and resolve).
-A CSV must have a UTC `time` index and `close` prices; OHLCV is optional here.
+[`scripts/live_hourly.ps1`](../scripts/live_hourly.ps1) runs these three steps
+and logs to `live\hourly.log`. Schedule it at 16 minutes past every hour. The
+script is outside the package, so it is not part of the code fingerprint.
 
-After a forecast's hour ends, plus two minutes:
+At any time, for the fixed-denominator checkpoint report:
 
 ```powershell
-gold-vol live-resolve
 gold-vol live-report
 ```
 

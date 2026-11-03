@@ -179,7 +179,7 @@ flowchart LR
 | [`uncertainty_report.py`](src/gold_volatility/uncertainty_report.py) | Interval coverage and width, pooled, by session and by New York hour |
 | [`prospective_report.py`](src/gold_volatility/prospective_report.py) | Holdout scoring of sessions after the 23 October cutoff |
 | [`live_data.py`](src/gold_volatility/live_data.py) | Live-v1 data rules: session manifest, exactly 60 returns per hour, per-contract features |
-| [`live.py`](src/gold_volatility/live.py) | Live-v1 protocol freeze, forecast issue, delayed scoring, replay and report |
+| [`live.py`](src/gold_volatility/live.py) | Live-v1 protocol freeze, per-contract data fetch, forecast issue, delayed scoring, replay and report |
 | [`ledger.py`](src/gold_volatility/ledger.py) | Append-only SQLite record of protocols, forecasts and outcomes |
 | [`reproduce.py`](src/gold_volatility/reproduce.py) | Deterministic synthetic experiment for clean-install checks |
 | [`cli.py`](src/gold_volatility/cli.py) | `gold-vol fetch`, `evaluate`, `ablation`, `intervals`, `holdout`, `reproduce` and `live-*` |

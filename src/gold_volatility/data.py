@@ -11,6 +11,7 @@ redistribution).
 import hashlib
 import json
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,8 +68,16 @@ def fetch_minutes(
             f"{symbol}?interval=1m&period1={start}&period2={end}"
         )
         request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(request, timeout=30) as response:
-            payload = json.load(response)
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    payload = json.load(response)
+                break
+            except urllib.error.URLError, TimeoutError:
+                # Yahoo briefly answers 502 now and then; retry before failing.
+                if attempt == 2:
+                    raise
+                time.sleep(5)
 
         result = payload["chart"]["result"]
         if not result:
@@ -136,8 +145,10 @@ def load_cache(path: Path = DEFAULT_CACHE) -> pd.DataFrame:
     )
 
 
-def update_cache(path: Path = DEFAULT_CACHE) -> tuple[pd.DataFrame, MergeStats]:
-    fresh = fetch_minutes()
+def update_cache(
+    path: Path = DEFAULT_CACHE, symbol: str = SYMBOL
+) -> tuple[pd.DataFrame, MergeStats]:
+    fresh = fetch_minutes(symbol)
     if path.exists():
         bars, stats = merge_cache(load_cache(path), fresh)
     else:

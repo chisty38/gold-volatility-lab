@@ -9,11 +9,11 @@ from . import __version__
 from .data import DEFAULT_CACHE, EXCHANGE_TZ, SYMBOL, update_cache
 
 
-def fetch(cache: Path) -> None:
-    bars, stats = update_cache(cache)
+def fetch(cache: Path, symbol: str = SYMBOL) -> None:
+    bars, stats = update_cache(cache, symbol)
     days = bars.index.tz_convert(EXCHANGE_TZ).normalize().nunique()
     print(
-        f"{SYMBOL}: +{stats.added:,} new bars, {stats.revised:,} revised. "
+        f"{symbol}: +{stats.added:,} new bars, {stats.revised:,} revised. "
         f"Cache now holds {stats.total:,} one-minute bars, "
         f"{bars.index[0]:%Y-%m-%d %H:%M} to {bars.index[-1]:%Y-%m-%d %H:%M} UTC "
         f"({days} trading days). Latest close: ${bars['close'].iloc[-1]:,.2f}."
@@ -34,7 +34,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         help=f"minute-bar cache (default: {DEFAULT_CACHE})",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("fetch", help="download new bars and extend the cache")
+    command = commands.add_parser(
+        "fetch", help="download new bars and extend the cache"
+    )
+    command.add_argument(
+        "--symbol",
+        default=SYMBOL,
+        help=f"Yahoo symbol, e.g. GCZ26.CMX for one contract (default: {SYMBOL})",
+    )
     for name, text in [
         ("evaluate", "run the walk-forward evaluation and write reports"),
         ("ablation", "compare same-hour and recent-hour inputs, hour by hour"),
@@ -51,6 +58,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     for name in [
         "live-init",
+        "live-fetch",
         "live-issue",
         "live-resolve",
         "live-report",
@@ -68,6 +76,9 @@ def main(argv: Sequence[str] | None = None) -> None:
             command.add_argument("--calendar-source", required=True)
             command.add_argument("--contract-source", required=True)
             command.add_argument("--instrument", required=True)
+        if name == "live-fetch":
+            command.add_argument("--data", type=Path, default=Path("data"))
+            command.add_argument("--output", type=Path, default=Path("live/bars.csv"))
         if name == "live-report":
             command.add_argument("--reports", type=Path, default=Path("reports/live"))
     command = commands.add_parser("reproduce", help="offline synthetic verification")
@@ -92,6 +103,8 @@ def main(argv: Sequence[str] | None = None) -> None:
                     instrument=args.instrument,
                 )
                 print("Protocol frozen:", ledger.digest(result))
+            elif args.command == "live-fetch":
+                print(live.fetch_contracts(args.protocol, args.data, args.output))
             elif args.command == "live-issue":
                 print(live.issue(args.cache, args.protocol, args.ledger))
             elif args.command == "live-replay":
@@ -116,7 +129,7 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     # Imported lazily so `fetch` doesn't load scikit-learn and matplotlib.
     if args.command == "fetch":
-        fetch(args.cache)
+        fetch(args.cache, args.symbol)
     elif args.command == "evaluate":
         from .evaluation import run
 
