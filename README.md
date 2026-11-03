@@ -6,13 +6,22 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Forecasts how much gold futures will move in the next hour, using 1-minute
-COMEX prices. The evaluation is walk-forward and leak-free: every forecast
-comes from a model that saw only earlier trading sessions. The project's
-question: **how much accuracy do you get from very cheap models?**
+COMEX prices. Every forecast comes from a model trained only on earlier
+trading sessions. The project's question: **how much accuracy do you get
+from very cheap models?**
 
-**Result:** a two-input Ridge regression that knows the time of day cuts
-forecast error by **27%** compared with the standard "next hour looks like
-the last hour" baseline. It wins in **8 out of 8** trading sessions.
+**Result (8 sessions, 173 forecasts): most of the accuracy comes from
+knowing the time of day.** A plain average of the same clock hour over the
+last 5 sessions cuts error by 21% against the "next hour looks like the last
+hour" baseline, with no training at all. A two-input Ridge regression adds a
+further **7%** over that average, but its 95% interval only just excludes
+zero and it wins 6 of 8 sessions. A holdout of 20 later sessions will
+decide whether that edge is real; 2 are done so far.
+
+> **Two studies.** Everything below replays historical data. A separate
+> study, *live-v1*, records each forecast before its hour starts. It is
+> built and tested but has no results yet; see
+> [docs/LIVE_GUIDE.md](docs/LIVE_GUIDE.md).
 
 ![Gold volatility by time of day, and walk-forward forecasts](reports/real_chart.png)
 
@@ -31,9 +40,10 @@ the model is retuned and refit using only earlier sessions.
 
 *How to read this:* a typical hour moves gold by about 0.21% (about $8/oz).
 Errors are the mean absolute difference between forecast and actual hourly
-volatility. Dollar values use the latest price. Confidence intervals come
-from a block bootstrap of the change in error against the previous-hour
-forecast.
+volatility. Dollar values use the latest price. The "vs. previous hour",
+confidence-interval and "Sessions won" columns all compare against the
+previous-hour forecast; intervals come from a block bootstrap of the change
+in error. Ridge against the same-hour average is covered under Findings.
 
 ### Findings
 
@@ -44,11 +54,76 @@ forecast.
   feature set that includes the same clock hour in recent sessions.
 - **Most of the gain needs no training.** A plain average of the same clock
   hour gets 21% of the 27%. Ridge adds a further 7%, which is only just
-  significant (95% CI −0.009 to −0.0002 pp; wins 6 of 8 sessions).
+  positive in this exploratory sample (95% CI −0.009 to −0.0002 pp; wins 6 of 8 sessions).
 - **Smoothing hurts.** Averaging the last 3 hours is worse than using only
   the last hour, because it blurs the intraday pattern.
 - **It is cheap.** Each chosen model has 2–3 inputs. A full walk-forward run
   fits about 400 models and takes a few seconds on a laptop.
+
+### Ablation: which clue does the work?
+
+`gold-vol ablation` trains three Ridge models on the same folds, each with
+the same tuning budget, but with different inputs. All are compared with
+the plain same-hour average, which needs no training. The table is the
+8-session run this write-up was based on, kept in
+[`reports/ablation_through_oct23/`](reports/ablation_through_oct23/).
+
+| Model sees | Error (pp) | vs. same-hour average | 95% CI (pp) | Sessions won |
+| --- | --- | --- | --- | --- |
+| Same clock hour only | 0.0592 | +6% | −0.003 to +0.008 | 3 / 8 |
+| Last 3 hours only | 0.0582 | +4% | −0.007 to +0.007 | 2 / 8 |
+| **Both** | **0.0525** | **−6%** | **−0.009 to +0.001** | **6 / 8** |
+
+- **Neither clue is enough alone.** Each single-clue model is worse than
+  the untrained average. Only by combining them does Ridge pull ahead.
+- **The gain is at the US open.** By New York hour
+  ([`hourly.csv`](reports/ablation_through_oct23/hourly.csv)), the combined model gains
+  most at 09:00–11:00, when news moves gold away from its usual pattern
+  and recent hours catch it. Through the Asian evening the plain average
+  is as good or better.
+- **Not yet significant.** The interval just includes zero. With 7–8
+  forecasts per clock hour, the hourly results are a lead to follow up,
+  not a conclusion.
+
+### Holdout: sessions after the write-up
+
+The method was fixed on 23 October. There is no independent timestamp proving
+that, so treat this as a date-cutoff holdout, not a pre-registered one.
+`gold-vol holdout` scores only sessions that closed after that date, with
+no change to features, tuning or code. The checkpoint was fixed in
+advance: the first 20 such sessions.
+
+| Method | Error (pp) | Worst hour (pp) | Sessions won |
+| --- | --- | --- | --- |
+| Same clock hour, last 5 sessions | 0.0470 | 0.201 | — |
+| **Ridge, both clues** | **0.0437** | **0.188** | **1 / 2** |
+
+Two of 20 sessions so far (43 forecasts). Ridge is 7% ahead, in line with
+the earlier result, but the second session was a tie (0.03886 vs 0.03882).
+This is a progress report; the comparison is decided at the checkpoint.
+
+### Prediction intervals: how far off can the forecast be?
+
+`gold-vol intervals` puts a 90% range around each forecast: the forecast
+plus or minus the 90th percentile of its own earlier absolute errors.
+Only errors whose hour has already finished are used, so a range issued
+at 10:00 never depends on the 10:00–11:00 outcome. The first 30 forecasts
+are used only to calibrate.
+
+| Forecast | Ranges | Caught | Coverage | Mean width (pp) |
+| --- | --- | --- | --- | --- |
+| Same clock hour, last 5 sessions | 186 | 170 | 91.4% | 0.234 |
+| Ridge, both clues | 186 | 169 | 90.9% | 0.227 |
+
+- **Pooled coverage hits the target.** Both methods land within about
+  1 point of 90%. Ridge's ranges are 3% narrower, which is too small a
+  gap to call with 186 ranges.
+- **The average hides the time of day.** By New York hour
+  ([`hourly.csv`](reports/uncertainty/hourly.csv)), the ranges catch 77%
+  of outcomes at the US open (08:00–11:00) but 95–97% in quiet hours. A
+  single width for every hour is too narrow when gold is busiest and too
+  wide when it is calm. This is the same pattern that drives the point
+  forecast, and the next step is to scale the width by clock hour.
 
 ## Quick start
 
@@ -63,7 +138,11 @@ pip install -r requirements-dev.txt
 
 gold-vol fetch       # download 1-minute GC=F bars into data/ (extends the cache)
 gold-vol evaluate    # walk-forward evaluation; writes reports/
-pytest --cov         # 41 offline tests
+gold-vol ablation    # which inputs matter, by session and clock hour
+gold-vol intervals   # 90% ranges from past errors; coverage by hour
+gold-vol holdout     # score sessions after the 23 October cutoff
+gold-vol reproduce   # offline check on synthetic data (no download)
+pytest --cov         # 88 offline tests
 ```
 
 `gold-vol fetch` prints what changed, for example `+30 new bars, 0 revised`.
@@ -87,7 +166,15 @@ flowchart LR
 | [`data.py`](src/gold_volatility/data.py) | Download, cache merge, trading-time hourly examples, time-of-day features |
 | [`features.py`](src/gold_volatility/features.py) | Past-only lag and rolling-average features, with input validation |
 | [`evaluation.py`](src/gold_volatility/evaluation.py) | Walk-forward loop, Ridge search, baselines, bootstrap CIs, reports |
-| [`cli.py`](src/gold_volatility/cli.py) | `gold-vol fetch` and `gold-vol evaluate` |
+| [`ablation.py`](src/gold_volatility/ablation.py) | Same folds and tuning, different inputs; results by session and New York hour |
+| [`uncertainty.py`](src/gold_volatility/uncertainty.py) | Prediction intervals from past absolute errors, using only finished hours |
+| [`uncertainty_report.py`](src/gold_volatility/uncertainty_report.py) | Interval coverage and width, pooled, by session and by New York hour |
+| [`prospective_report.py`](src/gold_volatility/prospective_report.py) | Holdout scoring of sessions after the 23 October cutoff |
+| [`live_data.py`](src/gold_volatility/live_data.py) | Live-v1 data rules: session manifest, exactly 60 returns per hour, per-contract features |
+| [`live.py`](src/gold_volatility/live.py) | Live-v1 protocol freeze, forecast issue, delayed scoring, replay and report |
+| [`ledger.py`](src/gold_volatility/ledger.py) | Append-only SQLite record of protocols, forecasts and outcomes |
+| [`reproduce.py`](src/gold_volatility/reproduce.py) | Deterministic synthetic experiment for clean-install checks |
+| [`cli.py`](src/gold_volatility/cli.py) | `gold-vol fetch`, `evaluate`, `ablation`, `intervals`, `holdout`, `reproduce` and `live-*` |
 
 **Forecast target.** At time *t*, forecast the volatility of the clock hour
 starting at *t*. Volatility is the standard deviation of that hour's
@@ -115,8 +202,15 @@ session:
   checks that every earlier forecast stays the same.
 - **Tuning never sees the test session.** Settings are chosen on the 3 most
   recent past sessions, then refit on all past sessions.
+- **Intervals use only finished outcomes.** A test changes every outcome
+  after a cutoff and checks that no earlier interval changes.
+- **A date-cutoff holdout.** Sessions after 23 October are scored with no
+  change to features, tuning or code, and the stopping point (20 sessions)
+  was chosen in advance.
 - **Market hours are respected.** Returns that span the daily 17:00–18:00
-  New York break or a weekend are discarded. Only fully traded hours count.
+  New York break or a weekend are discarded. An hour needs at least 50
+  one-minute returns, and gaps of up to 10 minutes can enter a return.
+  (Live-v1 is stricter: exactly 60 consecutive returns.)
 - **The tests were tested.** Leaks were planted on purpose: future data in
   the time-of-day feature, and training on the test session. Both made the
   tests fail as intended.
@@ -140,10 +234,13 @@ session:
 ```bash
 pre-commit install        # optional: lint and format on every commit
 ruff check . && ruff format --check .
-pytest --cov              # 100% line coverage, excluding the live download
+pytest --cov              # 96% line coverage; CI fails below 90%
+python scripts/verify_clean_install.py   # build, install in a fresh venv, reproduce
 ```
 
-CI runs linting and the test suite on every push and pull request.
+CI runs linting, the test suite and the clean-install check on every push and
+pull request. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for what has been
+verified and what that does not prove.
 Dependabot keeps dependencies and GitHub Actions up to date.
 
 ## Limitations
@@ -156,8 +253,16 @@ Dependabot keeps dependencies and GitHub Actions up to date.
   of each session is not forecast.
 - **Compute is not measured yet:** the project asks about accuracy per unit
   of compute, but training and inference costs are not recorded yet.
+- **Intervals are historical replays:** they were computed after the fact
+  from saved forecasts, not issued live. Their width does not yet depend
+  on the time of day, so coverage is uneven across hours.
 - **MAE only:** QLIKE, the standard loss for volatility forecasts, is not
   reported yet.
+- **Confidence intervals are exploratory.** The bootstrap resamples blocks of
+  23 hourly observations, not whole sessions, and does not account for the
+  choices made while developing the method on this same data.
+- **Interval coverage is not guaranteed.** With financial time series, past
+  coverage of about 90% does not promise 90% in the future.
 
 ## Roadmap
 
@@ -166,6 +271,7 @@ Dependabot keeps dependencies and GitHub Actions up to date.
 3. GARCH(1,1) and full HAR-RV benchmarks with a time-of-day adjustment.
 4. Training and inference cost per model, to report accuracy against compute.
 5. QLIKE loss and a Diebold–Mariano test next to MAE.
+6. Interval widths scaled by clock hour, judged on coverage in each hour.
 
 ## License
 
