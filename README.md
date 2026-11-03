@@ -16,20 +16,24 @@ last 5 sessions cuts error by 21% against the "next hour looks like the last
 hour" baseline, with no training at all. A two-input Ridge regression adds a
 further **7%** over that average, but its 95% interval only just excludes
 zero and it wins 6 of 8 sessions. A holdout of 20 later sessions will
-decide whether that edge is real; 2 are done so far.
+decide whether that edge is real; 6 are done so far.
 
 > **Two studies.** Everything below replays historical data. A separate
 > study, *live-v1*, records each forecast before its hour starts. It is
 > built and tested but has no results yet; see
 > [docs/LIVE_GUIDE.md](docs/LIVE_GUIDE.md).
 
-![Gold volatility by time of day, and walk-forward forecasts](reports/real_chart.png)
+![Gold volatility by time of day, and walk-forward forecasts](reports/evaluate_through_oct23/chart.png)
 
 ## Results
 
 COMEX gold futures (GC=F) at about $4,000/oz. There are 173 next-hour
 forecasts over 8 trading sessions (14–23 October 2026). Before each session,
-the model is retuned and refit using only earlier sessions.
+the model is retuned and refit using only earlier sessions. This is the run
+the write-up was based on, kept in
+[`reports/evaluate_through_oct23/`](reports/evaluate_through_oct23/);
+`gold-vol evaluate` writes the latest run, on all data so far, to
+`reports/real_*`.
 
 | Method | Error (pp) | Error ($/oz) | vs. previous hour | 95% CI (pp) | Sessions won |
 | --- | --- | --- | --- | --- | --- |
@@ -95,12 +99,14 @@ advance: the first 20 such sessions.
 
 | Method | Error (pp) | Worst hour (pp) | Sessions won |
 | --- | --- | --- | --- |
-| Same clock hour, last 5 sessions | 0.0470 | 0.201 | — |
-| **Ridge, both clues** | **0.0437** | **0.188** | **1 / 2** |
+| Same clock hour, last 5 sessions | 0.0671 | 0.737 | — |
+| **Ridge, both clues** | **0.0610** | **0.762** | **3 / 6** |
 
-Two of 20 sessions so far (43 forecasts). Ridge is 7% ahead, in line with
-the earlier result, but the second session was a tie (0.03886 vs 0.03882).
-This is a progress report; the comparison is decided at the checkpoint.
+Six of 20 sessions so far (130 forecasts, 26 October – 2 November). Ridge's
+error is 9% lower overall, but it wins only half the sessions, and most of
+the gap comes from one volatile session (28 October). Without it, Ridge is
+2% ahead. This is a progress report; the comparison is decided at the
+checkpoint, whichever way it goes.
 
 ### Prediction intervals: how far off can the forecast be?
 
@@ -108,19 +114,21 @@ This is a progress report; the comparison is decided at the checkpoint.
 plus or minus the 90th percentile of its own earlier absolute errors.
 Only errors whose hour has already finished are used, so a range issued
 at 10:00 never depends on the 10:00–11:00 outcome. The first 30 forecasts
-are used only to calibrate.
+are used only to calibrate. Figures are for all forecasts through
+3 November.
 
 | Forecast | Ranges | Caught | Coverage | Mean width (pp) |
 | --- | --- | --- | --- | --- |
-| Same clock hour, last 5 sessions | 186 | 170 | 91.4% | 0.234 |
-| Ridge, both clues | 186 | 169 | 90.9% | 0.227 |
+| Same clock hour, last 5 sessions | 293 | 261 | 89.1% | 0.236 |
+| Ridge, both clues | 293 | 264 | 90.1% | 0.230 |
 
 - **Pooled coverage hits the target.** Both methods land within about
-  1 point of 90%. Ridge's ranges are 3% narrower, which is too small a
-  gap to call with 186 ranges.
+  1 point of 90%. Ridge's ranges are 2.5% narrower, which is too small a
+  gap to call with 293 ranges.
 - **The average hides the time of day.** By New York hour
-  ([`hourly.csv`](reports/uncertainty/hourly.csv)), the ranges catch 77%
-  of outcomes at the US open (08:00–11:00) but 95–97% in quiet hours. A
+  ([`hourly.csv`](reports/uncertainty/hourly.csv)), the ranges catch only
+  71–78% of outcomes at the US open (08:00–11:00) but 92% in all other
+  hours. A
   single width for every hour is too narrow when gold is busiest and too
   wide when it is calm. This is the same pattern that drives the point
   forecast, and the next step is to scale the width by clock hour.
