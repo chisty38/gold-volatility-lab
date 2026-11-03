@@ -1,0 +1,12 @@
+{
+  "verified_date": "2026-11-03",
+  "platform": "Windows 11",
+  "python": "3.14.3",
+  "tests_passed": 88,
+  "line_coverage_pct": 96.19,
+  "ruff": "0.17.2",
+  "package_code_sha256": "2e6bc57394c98e3eddb372613dd06ddf02b47854308804dfd5e55224499902fc",
+  "package_code_sha256_method": "gold_volatility.live.code_fingerprint()",
+  "clean_wheel_reproduction": "passed_synthetic_only",
+  "real_live_sessions_collected": 0
+}

@@ -1,4 +1,5 @@
-"""Command line: `gold-vol fetch`, `evaluate`, `ablation`, `intervals`, `holdout`."""
+"""Command line: `gold-vol fetch`, `evaluate`, `ablation`, `intervals`, `holdout`,
+`reproduce` and the separate `live-*` experiment commands."""
 
 import argparse
 from collections.abc import Sequence
@@ -48,7 +49,70 @@ def main(argv: Sequence[str] | None = None) -> None:
             help="output folder (default: reports)",
         )
 
+    for name in [
+        "live-init",
+        "live-issue",
+        "live-resolve",
+        "live-report",
+        "live-replay",
+    ]:
+        command = commands.add_parser(name, help="separate strict live-v1 experiment")
+        command.add_argument(
+            "--protocol", type=Path, default=Path("live/protocol.json")
+        )
+        command.add_argument("--ledger", type=Path, default=Path("live/ledger.sqlite"))
+        if name == "live-replay":
+            command.add_argument("--forecast-id", required=True)
+        if name == "live-init":
+            command.add_argument("--sessions", type=Path, required=True)
+            command.add_argument("--calendar-source", required=True)
+            command.add_argument("--contract-source", required=True)
+            command.add_argument("--instrument", required=True)
+        if name == "live-report":
+            command.add_argument("--reports", type=Path, default=Path("reports/live"))
+    command = commands.add_parser("reproduce", help="offline synthetic verification")
+    command.add_argument("--reports", type=Path, default=Path("reports/reproduction"))
     args = parser.parse_args(argv)
+    if args.command == "reproduce":
+        from .reproduce import run
+
+        print(run(args.reports))
+        return
+    if args.command.startswith("live-"):
+        from . import ledger, live
+
+        try:
+            if args.command == "live-init":
+                result = live.freeze(
+                    args.sessions,
+                    args.protocol,
+                    args.ledger,
+                    calendar_source=args.calendar_source,
+                    contract_source=args.contract_source,
+                    instrument=args.instrument,
+                )
+                print("Protocol frozen:", ledger.digest(result))
+            elif args.command == "live-issue":
+                print(live.issue(args.cache, args.protocol, args.ledger))
+            elif args.command == "live-replay":
+                print(live.replay(args.protocol, args.ledger, args.forecast_id))
+            elif args.command == "live-resolve":
+                print(live.resolve(args.cache, args.protocol, args.ledger))
+            else:
+                print(live.report(args.protocol, args.ledger, args.reports))
+        except (ValueError, FileNotFoundError) as exc:
+            import pandas as pd
+
+            ledger.event(
+                args.ledger,
+                {
+                    "time": pd.Timestamp.now(tz="UTC").isoformat(),
+                    "command": args.command,
+                    "error": str(exc),
+                },
+            )
+            parser.exit(2, f"{exc}\n")
+        return
 
     # Imported lazily so `fetch` doesn't load scikit-learn and matplotlib.
     if args.command == "fetch":

@@ -1,0 +1,8 @@
+{
+  "kind": "synthetic_offline_reproduction_not_live",
+  "training_rows": 300,
+  "forecasts": 225,
+  "ridge_mae_pp": 0.00027044808133700924,
+  "seasonal_mae_pp": 0.00046670780667855394,
+  "excluded_hours": 40
+}
